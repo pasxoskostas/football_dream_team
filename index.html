@@ -229,6 +229,18 @@
       touch-action: manipulation;
     }
 
+    #errorBox {
+      display: none;
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: rgba(127, 29, 29, 0.55);
+      border: 1px solid rgba(248, 113, 113, 0.55);
+      color: #fecaca;
+      font-size: 12px;
+      word-break: break-word;
+    }
+
     #touchHud {
       position: fixed;
       inset: 0;
@@ -362,26 +374,4 @@
     </div>
   </div>
 
-  <div id="banner" class="banner">⚽ ΓΚΟΛ!</div>
-
-  <div id="touchHud" aria-label="Χειριστήρια αφής">
-    <div id="joyZone" class="joy-zone">
-      <div id="joyKnob" class="joy-knob"></div>
-    </div>
-    <div class="touch-actions">
-      <button id="btnPower" class="pad-btn power" type="button">
-        <span id="powerIcon" class="pad-icon">🍅</span>
-        <small id="powerLabel">SUPER</small>
-      </button>
-      <button id="btnShoot" class="pad-btn shoot" type="button">
-        <span class="pad-icon">⚽</span>
-        <small>ΣΟΥΤ</small>
-      </button>
-    </div>
-  </div>
-
-  <div id="menuOverlay">
-    <div class="menu-card">
-      <h1 class="menu-title">⚽ Football Dream Team</h1>
-      <p class="menu-sub">Διάλεξε λειτουργία και ήρωα. Στο κινητό παίζεις εξ ολοκλήρου με touch (joystick, φόρτιση σουτ, υπερδύναμη).</p>
-
+  <div id="banner" class="banner">⚽ ΓΚΟΛ
