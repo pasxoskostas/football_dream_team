@@ -28,7 +28,6 @@
       height: 100dvh;
       overflow: hidden;
       overscroll-behavior: none;
-      touch-action: none;
       user-select: none;
       -webkit-user-select: none;
       background: var(--bg);
@@ -105,17 +104,20 @@
     #menuOverlay {
       position: fixed;
       inset: 0;
-      z-index: 80;
+      z-index: 90;
       display: flex;
       align-items: center;
       justify-content: center;
       padding: 16px;
-      background: rgba(7, 12, 20, 0.88);
+      background: rgba(7, 12, 20, 0.9);
       backdrop-filter: blur(10px);
+      pointer-events: auto;
+      touch-action: auto;
     }
 
     #menuOverlay.hidden {
       display: none;
+      pointer-events: none;
     }
 
     .menu-card {
@@ -159,6 +161,7 @@
       font-weight: 700;
       font-size: 13px;
       cursor: pointer;
+      touch-action: manipulation;
     }
 
     .mode-btn.active {
@@ -182,6 +185,7 @@
       background: #1e293b;
       color: #f8fafc;
       cursor: pointer;
+      touch-action: manipulation;
     }
 
     .hero-card.selected {
@@ -222,6 +226,7 @@
       font-size: 16px;
       font-weight: 900;
       cursor: pointer;
+      touch-action: manipulation;
     }
 
     #touchHud {
@@ -380,198 +385,3 @@
       <h1 class="menu-title">⚽ Football Dream Team</h1>
       <p class="menu-sub">Διάλεξε λειτουργία και ήρωα. Στο κινητό παίζεις εξ ολοκλήρου με touch (joystick, φόρτιση σουτ, υπερδύναμη).</p>
 
-      <div class="mode-row">
-        <button class="mode-btn active" data-mode="ai" type="button">🤖 VS AI</button>
-        <button class="mode-btn" data-mode="2p" type="button">👥 2 Παίκτες</button>
-      </div>
-
-      <div id="heroGrid" class="hero-grid"></div>
-
-      <button id="startBtn" class="start-btn" type="button">▶ Έναρξη Αγώνα</button>
-    </div>
-  </div>
-
-  <script>
-    const HEROES = [
-      { id: 'hotdog', name: 'Hot Dog Master', icon: '🌭', powerIcon: '🍅', color: '#f97316', power: 'Κέτσαπ στους αντιπάλους (επιβράδυνση)' },
-      { id: 'snowman', name: 'Χιονάνθρωπος', icon: '⛄', powerIcon: '❄️', color: '#38bdf8', power: 'Χιονόμπαλες που παγώνουν το σουτ' },
-      { id: 'pizza', name: 'Mr Pizza', icon: '🍕', powerIcon: '🥓', color: '#ef4444', power: 'Πεπερόνε σπρώχνουν τους αντιπάλους' },
-      { id: 'dwarf', name: 'Νάνος', icon: '🧙', powerIcon: '💨', color: '#22c55e', power: 'Σύννεφο καπνού/σκόνης (τυφλώνει)' },
-      { id: 'parrot', name: 'Parrot GK', icon: '🦜', powerIcon: '🥅', color: '#06b6d4', power: 'Μικραίνει το τέρμα για 5 δευτ.' },
-      { id: 'money', name: '$$$ (Λεφτά)', icon: '💵', powerIcon: '💸', color: '#84cc16', power: 'Χαρτονόμισμα knockback προς τα πίσω' },
-      { id: 'lemonade', name: 'Lemonade', icon: '🍋', powerIcon: '🥤', color: '#facc15', power: 'Λεμονάδα γλιστράει/κόβει ταχύτητα' }
-    ];
-
-    const canvas = document.getElementById('gameCanvas');
-    const ctx = canvas.getContext('2d');
-    const menuOverlay = document.getElementById('menuOverlay');
-    const heroGrid = document.getElementById('heroGrid');
-    const startBtn = document.getElementById('startBtn');
-    const menuBtn = document.getElementById('menuBtn');
-    const toggleTouchBtn = document.getElementById('toggleTouchBtn');
-    const touchHud = document.getElementById('touchHud');
-    const scoreText = document.getElementById('scoreText');
-    const clockText = document.getElementById('clockText');
-    const p1Label = document.getElementById('p1Label');
-    const p2Label = document.getElementById('p2Label');
-    const bannerEl = document.getElementById('banner');
-    const btnShoot = document.getElementById('btnShoot');
-    const btnPower = document.getElementById('btnPower');
-    const powerIconEl = document.getElementById('powerIcon');
-    const powerLabel = document.getElementById('powerLabel');
-    const joyZone = document.getElementById('joyZone');
-    const joyKnob = document.getElementById('joyKnob');
-
-    let audioCtx = null;
-    function playTone(freq, duration = 0.12, type = 'triangle', gainVal = 0.08) {
-      try {
-        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
-        osc.type = type;
-        osc.frequency.value = freq;
-        gain.gain.value = gainVal;
-        osc.connect(gain);
-        gain.connect(audioCtx.destination);
-        osc.start();
-        osc.stop(audioCtx.currentTime + duration);
-      } catch (_) {}
-    }
-
-    const W = 1200;
-    const H = 700;
-    let dpr = 1;
-    let viewScale = 1;
-    let viewOffsetX = 0;
-    let viewOffsetY = 0;
-
-    function resize() {
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
-      const cw = window.innerWidth;
-      const ch = window.innerHeight;
-      canvas.width = Math.floor(cw * dpr);
-      canvas.height = Math.floor(ch * dpr);
-      viewScale = Math.min(cw / W, ch / H);
-      viewOffsetX = (cw - W * viewScale) * 0.5;
-      viewOffsetY = (ch - H * viewScale) * 0.5;
-    }
-    window.addEventListener('resize', resize);
-    resize();
-
-    let mode = 'ai';
-    let selectedP1 = 0;
-    let selectedP2 = 1;
-    let running = false;
-    let timeLeft = 120;
-    let score = [0, 0];
-    let goalFreeze = 0;
-
-    const field = {
-      left: 90,
-      right: W - 90,
-      top: 95,
-      bottom: H - 55,
-      goalHalfH: 105,
-      goalDepth: 54
-    };
-
-    function createPlayer(side, heroIndex) {
-      const hero = HEROES[heroIndex];
-      return {
-        side,
-        hero,
-        x: side === 0 ? 340 : W - 340,
-        y: H * 0.5,
-        vx: 0,
-        vy: 0,
-        r: 26,
-        speed: 310,
-        facing: side === 0 ? 1 : -1,
-        kickAnim: 0,
-        charging: false,
-        charge: 0,
-        powerCooldown: 0,
-        powerMaxCooldown: 7,
-        slowTimer: 0,
-        blindTimer: 0,
-        shrinkGoalTimer: 0
-      };
-    }
-
-    let players = [createPlayer(0, 0), createPlayer(1, 1)];
-    const ball = {
-      x: W * 0.5,
-      y: H * 0.5,
-      z: 0,
-      vx: 0,
-      vy: 0,
-      vz: 0,
-      spin: 0,
-      r: 15,
-      trail: []
-    };
-
-    const projectiles = [];
-    const clouds = [];
-
-    function syncPowerButtonIcon() {
-      const hero = HEROES[selectedP1];
-      powerIconEl.textContent = hero.powerIcon;
-    }
-
-    function resetPositions() {
-      players[0].x = 340; players[0].y = H * 0.5; players[0].vx = 0; players[0].vy = 0; players[0].charge = 0; players[0].charging = false;
-      players[1].x = W - 340; players[1].y = H * 0.5; players[1].vx = 0; players[1].vy = 0; players[1].charge = 0; players[1].charging = false;
-      ball.x = W * 0.5; ball.y = H * 0.5; ball.z = 0; ball.vx = 0; ball.vy = 0; ball.vz = 0; ball.spin = 0; ball.trail = [];
-      projectiles.length = 0;
-      clouds.length = 0;
-    }
-
-    function showBanner(text, ms = 1400) {
-      bannerEl.textContent = text;
-      bannerEl.classList.add('show');
-      setTimeout(() => bannerEl.classList.remove('show'), ms);
-    }
-
-    function renderHeroGrid() {
-      heroGrid.innerHTML = '';
-      HEROES.forEach((h, idx) => {
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'hero-card' + (idx === selectedP1 ? ' selected' : '');
-        btn.innerHTML = `
-          <div class="hero-header">
-            <span class="hero-icon">${h.icon}</span>
-            <span class="hero-name" style="color:${h.color}">${h.name}</span>
-          </div>
-          <div class="hero-power">${h.powerIcon} ${h.power}</div>
-        `;
-        btn.addEventListener('click', () => {
-          selectedP1 = idx;
-          selectedP2 = (idx + 1) % HEROES.length;
-          syncPowerButtonIcon();
-          renderHeroGrid();
-        });
-        heroGrid.appendChild(btn);
-      });
-    }
-    renderHeroGrid();
-    syncPowerButtonIcon();
-
-    document.querySelectorAll('.mode-btn').forEach((b) => {
-      b.addEventListener('click', () => {
-        document.querySelectorAll('.mode-btn').forEach((x) => x.classList.remove('active'));
-        b.classList.add('active');
-        mode = b.dataset.mode;
-      });
-    });
-
-    function syncTouchHudVisibility() {
-      const show = running && touchState.enabled;
-      touchHud.classList.toggle('active', show);
-    }
-
-    startBtn.addEventListener('click', () => {
-      players = [createPlayer(0, selectedP1), createPlayer(1, selectedP2)];
-      syncPowerButtonIcon();
-      p1Label
